@@ -21,3 +21,5 @@ _probe.py
 _testbase.txt
 test_out.txt
 *.backup
+.vercel
+.env*
