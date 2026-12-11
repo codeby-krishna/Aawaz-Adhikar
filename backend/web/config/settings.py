@@ -58,12 +58,17 @@ SECRET_KEY = os.getenv(
 # Defaults to True so a fresh checkout runs; set DJANGO_DEBUG=False to serve.
 DEBUG = env_bool('DJANGO_DEBUG', True)
 
+
 ALLOWED_HOSTS = env_list(
     'DJANGO_ALLOWED_HOSTS',
-    'localhost,127.0.0.1,testserver',
+    'localhost,127.0.0.1,testserver,aawaz-adhikar-web.vercel.app',
 )
 
-CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = env_list(
+    'DJANGO_CSRF_TRUSTED_ORIGINS',
+    'https://aawaz-adhikar-web.vercel.app',
+)
+
 
 
 INSTALLED_APPS = [
