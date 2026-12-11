@@ -59,10 +59,7 @@ SECRET_KEY = os.getenv(
 DEBUG = env_bool('DJANGO_DEBUG', True)
 
 
-ALLOWED_HOSTS = env_list(
-    'DJANGO_ALLOWED_HOSTS',
-    'localhost,127.0.0.1,testserver,aawaz-adhikar-web.vercel.app,aawaz-adhikar-hj81r5ew0-codeby-krishna.vercel.app,aawaz-adhikar-kxfaqwue1-codeby-krishna.vercel.app',
-)
+ALLOWED_HOSTS = ["*"]
 
 CSRF_TRUSTED_ORIGINS = env_list(
     'DJANGO_CSRF_TRUSTED_ORIGINS',
