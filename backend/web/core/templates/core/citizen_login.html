@@ -1,0 +1,59 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Citizen login | Aawaz Adhikar{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page" style="max-width: 32rem;">
+
+    <p class="eyebrow">Citizen account</p>
+    <h1>Log in</h1>
+    <p class="lede">Welcome back. Your complaints are waiting under your account.</p>
+
+    {% include 'core/_messages.html' %}
+
+    <form method="post" class="card">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+
+        {% if form.non_field_errors %}
+        <div class="flash flash-error" role="alert">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-grid">
+
+            <div class="field">
+                <label for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+                {% for error in form.username.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {% for error in form.password.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Log in</button>
+            <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+        </div>
+    </form>
+
+    <p class="small muted" style="margin-top: var(--space-5);">
+        No account yet?
+        <a href="{% url 'citizen_register' %}">Create one</a> &mdash; it takes a
+        moment and keeps a history of everything you report.
+    </p>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,569 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Emergency help centre | Aawaz Adhikar{% endblock %}
+
+{% block meta_description %}Emergency SOS, location sharing and trusted contacts for citizens in immediate danger.{% endblock %}
+
+{% block content %}
+
+<div class="container page">
+
+    <div class="callout callout--danger" style="margin-bottom: var(--space-6);">
+        <p class="callout-title">If you are in immediate danger</p>
+        <p style="margin:0; font-size: var(--text-lg);">
+            Call <a href="tel:112"><strong>112</strong></a> now. Use the tools on
+            this page to keep someone you trust informed, not instead of calling.
+        </p>
+    </div>
+
+    {% include 'core/_messages.html' %}
+
+    <div class="grid grid-2">
+
+        {# ---- SOS ---- #}
+        <section class="card" aria-labelledby="sos-heading">
+            <div class="card-head">
+                <h2 id="sos-heading">Emergency SOS</h2>
+                <span class="badge badge-high">National helpline</span>
+            </div>
+
+            <p class="mono" style="font-size: var(--text-3xl); margin: 0 0 var(--space-2); color: var(--danger);">
+                112
+            </p>
+
+            <p class="small muted">
+                One number for police, fire and ambulance across India.
+            </p>
+
+            <button type="button" class="btn btn-danger" onclick="confirmEmergencyCall()">
+                Call 112
+            </button>
+        </section>
+
+        {# ---- helplines ---- #}
+        <section class="card" aria-labelledby="helplines-heading">
+            <div class="card-head">
+                <h2 id="helplines-heading">National helplines</h2>
+            </div>
+
+            <dl class="rows">
+                <div>
+                    <dt>Police</dt>
+                    <dd><a class="mono" href="tel:100">100</a></dd>
+                </div>
+                <div>
+                    <dt>Ambulance</dt>
+                    <dd><a class="mono" href="tel:108">108</a></dd>
+                </div>
+                <div>
+                    <dt>Women's helpline</dt>
+                    <dd><a class="mono" href="tel:181">181</a></dd>
+                </div>
+                <div>
+                    <dt>Child helpline</dt>
+                    <dd><a class="mono" href="tel:1098">1098</a></dd>
+                </div>
+            </dl>
+        </section>
+
+    </div>
+
+    <div class="grid grid-2" style="margin-top: var(--space-5);">
+
+        {# ---- one-time location ---- #}
+        <section class="card" aria-labelledby="locate-heading">
+            <div class="card-head">
+                <h2 id="locate-heading">Share your current location</h2>
+            </div>
+
+            <p class="small muted">
+                Generates a Google Maps link for where you are right now, so you
+                can send it to someone you trust.
+            </p>
+
+            <p id="locationStatus" class="small" role="status" aria-live="polite">
+                Your location has not been requested yet.
+            </p>
+
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary" onclick="getMyLocation()">
+                    Get my location
+                </button>
+            </div>
+
+            <div id="locationResult" style="display: none; margin-top: var(--space-4);">
+                <a id="mapLink" href="#" target="_blank" rel="noopener noreferrer">
+                    Open location in Google Maps
+                </a>
+
+                <div class="btn-row" style="margin-top: var(--space-3);">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="copyLocationLink()">
+                        Copy link
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="shareLocationLink()">
+                        Share
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        {% if user.is_authenticated %}
+        {# ---- live tracking ---- #}
+        <section class="card" aria-labelledby="live-heading">
+            <div class="card-head">
+                <h2 id="live-heading">Live location sharing</h2>
+                <span class="badge badge-neutral">Session</span>
+            </div>
+
+            <p class="small muted">
+                Creates a private link that updates as you move. Keep this page
+                open while it is running.
+            </p>
+
+            <div hidden>{% csrf_token %}</div>
+
+            <p id="trackingStatus" class="small" role="status" aria-live="polite">
+                Ready to share your live location.
+            </p>
+
+            <button type="button" id="startTrackingBtn" class="btn btn-primary" onclick="startLiveTracking()">
+                Start live tracking
+            </button>
+
+            <button type="button" id="stopTrackingBtn" class="btn btn-danger" onclick="stopLiveTracking()"
+                style="display: none;">
+                Stop live tracking
+            </button>
+
+            <div id="trackingLinkBox" style="display: none; margin-top: var(--space-4);">
+                <label class="label" for="trackingShareLink">Your live link</label>
+                <input type="text" id="trackingShareLink" class="mono" readonly
+                    placeholder="Your live location link" aria-describedby="live-help">
+
+                <p class="help" id="live-help">
+                    Anyone with this link can see your location while sharing is
+                    active. Stop it when you no longer need it.
+                </p>
+
+                <div class="btn-row" style="margin-top: var(--space-3);">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="copyLiveTrackingLink()">
+                        Copy link
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="shareLiveTrackingLink()">
+                        Share
+                    </button>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+    </div>
+
+    {% if user.is_authenticated %}
+    {# ---- trusted contacts ---- #}
+    <section class="section" id="contacts" aria-labelledby="contacts-heading">
+        <div class="section-head">
+            <h2 id="contacts-heading">Trusted contacts</h2>
+            <span class="small muted">{{ contacts|length }} saved</span>
+        </div>
+
+        <div class="grid grid-2">
+
+            <form method="post" class="card card-flat">
+                {% csrf_token %}
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="contact_name">Contact name</label>
+                        <input type="text" id="contact_name" name="contact_name" maxlength="100"
+                            placeholder="Who should we reach?" required autocomplete="name">
+                    </div>
+
+                    <div class="field">
+                        <label for="phone_number">Phone number</label>
+                        <input type="tel" id="phone_number" name="phone_number" maxlength="15"
+                            placeholder="10 to 15 digits"
+                            pattern="[0-9+\- ]{10,15}" required autocomplete="tel"
+                            aria-describedby="phone-help">
+                        <p class="help" id="phone-help">Digits, spaces, dashes and a leading + are allowed.</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="relationship">Relationship <span class="muted">(optional)</span></label>
+                        <input type="text" id="relationship" name="relationship" maxlength="50"
+                            placeholder="Sister, friend, neighbour">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Save contact</button>
+                </div>
+            </form>
+
+            <div class="card card-flat">
+                {% if contacts %}
+                <dl class="rows">
+                    {% for contact in contacts %}
+                    <div>
+                        <dt>
+                            {{ contact.contact_name }}
+                            {% if contact.relationship %}
+                            <span class="small muted">({{ contact.relationship }})</span>
+                            {% endif %}
+                        </dt>
+                        <dd>
+                            <a class="mono" href="tel:{{ contact.phone_number }}">{{ contact.phone_number }}</a>
+
+                            <form method="post" class="nav-form"
+                                action="{% url 'delete_emergency_contact' contact.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary btn-sm">Remove</button>
+                            </form>
+                        </dd>
+                    </div>
+                    {% endfor %}
+                </dl>
+                {% else %}
+                <p class="muted" style="margin:0;">
+                    No contacts saved yet. Add the people you would call first.
+                </p>
+                {% endif %}
+            </div>
+
+        </div>
+    </section>
+    {% else %}
+    <section class="section" aria-labelledby="contacts-heading">
+        <div class="section-head">
+            <h2 id="contacts-heading">Trusted contacts</h2>
+        </div>
+        <p class="muted">
+            Save the people you would call first in an emergency.
+            <a href="{% url 'citizen_login' %}">Log in</a> to keep trusted
+            contacts and live location sharing on your account.
+        </p>
+    </section>
+    {% endif %}
+
+    {# ---- safety guidance ---- #}
+    <section class="section">
+        <div class="section-head">
+            <h2>While you wait for help</h2>
+        </div>
+
+        <div class="grid grid-3">
+            <div class="card card-flat">
+                <h3>Get to a safe place</h3>
+                <p class="small muted" style="margin:0;">
+                    Move towards people, light and open space if you can do so
+                    without drawing attention.
+                </p>
+            </div>
+            <div class="card card-flat">
+                <h3>Tell someone</h3>
+                <p class="small muted" style="margin:0;">
+                    Share your live location with one trusted person and tell
+                    them where you are going.
+                </p>
+            </div>
+            <div class="card card-flat">
+                <h3>Keep your phone usable</h3>
+                <p class="small muted" style="margin:0;">
+                    Keep it charged and unlocked, and stay on the call if a
+                    dispatcher is speaking to you.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ---- emergency call confirmation ----
+    function confirmEmergencyCall() {
+        const confirmed = confirm(
+            "Are you facing an emergency?\n\n" +
+            "Press OK to open your calling app for emergency number 112.\n" +
+            "Press Cancel to go back."
+        );
+
+        if (confirmed) {
+            window.location.href = "tel:112";
+        }
+    }
+
+    // ---- one-time location ----
+    function getMyLocation() {
+        const status = document.getElementById("locationStatus");
+        const result = document.getElementById("locationResult");
+        const mapLink = document.getElementById("mapLink");
+
+        if (!navigator.geolocation) {
+            status.textContent = "Your browser does not support location sharing.";
+            return;
+        }
+
+        status.textContent = "Getting your location...";
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                mapLink.href = `https://www.google.com/maps?q=${latitude},${longitude}`;
+                result.style.display = "block";
+                status.textContent = "Location link generated. Send it to someone you trust.";
+            },
+            function (error) {
+                if (error.code === 1) {
+                    status.textContent = "Location permission denied. Please allow access.";
+                } else if (error.code === 2) {
+                    status.textContent = "Location is currently unavailable.";
+                } else {
+                    status.textContent = "Location request timed out. Please try again.";
+                }
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    }
+
+    function copyLocationLink() {
+        const mapLink = document.getElementById("mapLink");
+
+        navigator.clipboard.writeText(mapLink.href)
+            .then(function () {
+                alert("Location link copied.");
+            })
+            .catch(function () {
+                alert("Copy failed. Please copy the Maps link manually.");
+            });
+    }
+
+    function shareLocationLink() {
+        const mapLink = document.getElementById("mapLink");
+
+        if (navigator.share) {
+            navigator.share({
+                title: "My Emergency Location",
+                text: "Here is my current location:",
+                url: mapLink.href
+            }).catch(function (error) {
+                if (error.name !== "AbortError") {
+                    alert("Unable to share the location.");
+                }
+            });
+        } else {
+            copyLocationLink();
+        }
+    }
+
+    // ---- live location sharing ----
+    let liveWatchId = null;
+    let liveUpdateUrl = "";
+    let liveStopUrl = "";
+    let liveTrackingActive = false;
+
+    function getCSRFToken() {
+        const tokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        return tokenInput ? tokenInput.value : "";
+    }
+
+    async function sendLiveLocation(latitude, longitude) {
+        try {
+            const response = await fetch(liveUpdateUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify({ latitude: latitude, longitude: longitude })
+            });
+
+            if (!response.ok) {
+                throw new Error("Location update failed.");
+            }
+
+            return true;
+        } catch (error) {
+            document.getElementById("trackingStatus").textContent =
+                "Location update failed. Check your connection.";
+            return false;
+        }
+    }
+
+    async function startLiveTracking() {
+        const status = document.getElementById("trackingStatus");
+        const startButton = document.getElementById("startTrackingBtn");
+
+        if (liveTrackingActive) {
+            status.textContent = "Live tracking is already active.";
+            return;
+        }
+
+        if (!navigator.geolocation) {
+            status.textContent = "Your browser does not support location tracking.";
+            return;
+        }
+
+        if (!getCSRFToken()) {
+            status.textContent = "Security token missing. Refresh the page and try again.";
+            return;
+        }
+
+        startButton.disabled = true;
+        status.textContent = "Getting your location...";
+
+        navigator.geolocation.getCurrentPosition(
+            async function (position) {
+                try {
+                    const response = await fetch("{% url 'start_live_location' %}", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "X-CSRFToken": getCSRFToken() }
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success) {
+                        throw new Error(data.message || "Could not start tracking.");
+                    }
+
+                    liveUpdateUrl = data.update_url;
+                    liveStopUrl = data.stop_url;
+                    liveTrackingActive = true;
+
+                    document.getElementById("trackingShareLink").value = data.share_url;
+                    document.getElementById("trackingLinkBox").style.display = "block";
+                    startButton.style.display = "none";
+                    document.getElementById("stopTrackingBtn").style.display = "inline-block";
+
+                    status.textContent = "Starting live location updates...";
+
+                    await sendLiveLocation(
+                        position.coords.latitude,
+                        position.coords.longitude
+                    );
+
+                    liveWatchId = navigator.geolocation.watchPosition(
+                        async function (newPosition) {
+                            if (!liveTrackingActive) return;
+
+                            await sendLiveLocation(
+                                newPosition.coords.latitude,
+                                newPosition.coords.longitude
+                            );
+                        },
+                        function (error) {
+                            status.textContent = "Location error: " + error.message;
+                        },
+                        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+                    );
+
+                    status.textContent =
+                        "Live location is being shared. Keep this page open.";
+                } catch (error) {
+                    liveTrackingActive = false;
+                    liveUpdateUrl = "";
+                    liveStopUrl = "";
+                    startButton.disabled = false;
+                    status.textContent = error.message || "Unable to start live tracking.";
+                }
+            },
+            function (error) {
+                startButton.disabled = false;
+
+                if (error.code === 1) {
+                    status.textContent = "Location permission denied. Please allow access.";
+                } else if (error.code === 2) {
+                    status.textContent = "Your current location is unavailable.";
+                } else {
+                    status.textContent = "Location request timed out. Please try again.";
+                }
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    }
+
+    async function stopLiveTracking() {
+        const status = document.getElementById("trackingStatus");
+
+        if (!liveTrackingActive || !liveStopUrl) {
+            status.textContent = "No active tracking session.";
+            return;
+        }
+
+        if (!confirm("Are you sure you want to stop sharing your location?")) {
+            return;
+        }
+
+        if (liveWatchId !== null) {
+            navigator.geolocation.clearWatch(liveWatchId);
+            liveWatchId = null;
+        }
+
+        try {
+            const response = await fetch(liveStopUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "X-CSRFToken": getCSRFToken() }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Could not stop sharing.");
+            }
+
+            liveTrackingActive = false;
+            liveUpdateUrl = "";
+            liveStopUrl = "";
+
+            status.textContent = "Location sharing has been stopped.";
+            document.getElementById("trackingLinkBox").style.display = "none";
+            document.getElementById("stopTrackingBtn").style.display = "none";
+
+            const startButton = document.getElementById("startTrackingBtn");
+            startButton.style.display = "inline-block";
+            startButton.disabled = false;
+        } catch (error) {
+            status.textContent =
+                "Could not confirm that sharing stopped on the server. Please retry.";
+        }
+    }
+
+    function copyLiveTrackingLink() {
+        const link = document.getElementById("trackingShareLink").value;
+
+        navigator.clipboard.writeText(link)
+            .then(function () { alert("Live location link copied."); })
+            .catch(function () { alert("Copy failed. Please copy the link manually."); });
+    }
+
+    function shareLiveTrackingLink() {
+        const link = document.getElementById("trackingShareLink").value;
+
+        if (!link) {
+            alert("Please start live tracking first.");
+            return;
+        }
+
+        if (navigator.share) {
+            navigator.share({
+                title: "My Live Location",
+                text: "Track my live location:",
+                url: link
+            }).catch(function (error) {
+                if (error.name !== "AbortError") {
+                    alert("Unable to share the link.");
+                }
+            });
+        } else {
+            copyLiveTrackingLink();
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% comment %}
+Shared flash messages. Styling lives in core/static/core/css/app.css so the
+markup stays identical wherever it is included.
+{% endcomment %}
+{% if messages %}
+<div class="flash-stack" role="status" aria-live="polite">
+    {% for message in messages %}
+    <div class="flash flash-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}

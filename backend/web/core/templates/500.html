@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Something went wrong | Aawaz Adhikar</title>
+    <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+</head>
+
+<body>
+
+    <main id="main-content">
+        <div class="container container-narrow page">
+
+            <p class="eyebrow">500</p>
+            <h1>The server hit an error</h1>
+
+            <p class="lede">
+                Something failed on our side while handling that request. The
+                error has been logged. If you had just submitted a complaint,
+                check the tracking page once before filing it again &mdash; it
+                may already be on record.
+            </p>
+
+            <div class="btn-row" style="margin-top: var(--space-6);">
+                <a class="btn btn-primary" href="/">Home</a>
+                <a class="btn btn-secondary" href="/track-complaint/">Track a complaint</a>
+                <a class="btn btn-secondary" href="/complaint/">Register a complaint</a>
+            </div>
+
+        </div>
+    </main>
+
+</body>
+
+</html>

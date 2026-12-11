@@ -1,0 +1,181 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Track a complaint | Aawaz Adhikar{% endblock %}
+
+{% block meta_description %}Check the current status of an Aawaz Adhikar complaint using its tracking ID.{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page">
+
+    <p class="eyebrow">Status tracking</p>
+    <h1>Track your complaint</h1>
+    <p class="lede">
+        Enter the tracking ID you received when the complaint was filed.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    <form method="post" class="card">
+        {% csrf_token %}
+
+        <div class="field">
+            <label for="tracking_id">Tracking ID</label>
+            <input type="text" id="tracking_id" name="tracking_id" value="{{ tracking_id }}"
+                placeholder="Paste your tracking ID here" autocomplete="off" spellcheck="false"
+                class="mono" required aria-describedby="tracking-help">
+            <p class="help" id="tracking-help">
+                Looks like <span class="mono">3f2b9c8e-...</span> &mdash;
+                36 characters, from your confirmation page.
+            </p>
+        </div>
+
+        {% if error %}
+        <p class="field-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Check status</button>
+            {% if user.is_authenticated %}
+            <a class="btn btn-secondary" href="{% url 'my_complaints' %}">See all my complaints</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if complaint %}
+
+    <section class="card" style="margin-top: var(--space-6);" aria-labelledby="result-heading">
+
+        <div class="card-head">
+            <h2 id="result-heading">Complaint found</h2>
+            <span class="badge badge-{{ complaint.status }}">
+                {{ complaint.get_status_display }}
+            </span>
+        </div>
+
+        <p class="lede" style="margin-bottom: var(--space-5);">{{ complaint.title }}</p>
+
+        <div class="section" style="margin-top: 0;">
+            <div class="section-head">
+                <h3>Progress</h3>
+                <span class="small muted">Last updated {{ complaint.updated_at|date:"d M Y, H:i" }}</span>
+            </div>
+
+            {% if complaint.status == 'rejected' %}
+            <div class="callout callout--danger">
+                <p class="callout-title">Not accepted</p>
+                <p style="margin:0;">
+                    This complaint was not accepted. If you believe that was a
+                    mistake, contact your nearest grievance office and quote
+                    your tracking ID.
+                </p>
+            </div>
+            {% else %}
+            <ol class="timeline">
+                <li class="is-done">
+                    <p class="timeline__title">Complaint received</p>
+                    <p class="timeline__note">
+                        Filed {{ complaint.created_at|date:"d M Y, H:i" }}
+                    </p>
+                </li>
+
+                <li class="{% if complaint.status == 'resolved' %}is-done{% elif complaint.status == 'in_review' %}is-current{% endif %}">
+                    <p class="timeline__title">Under review</p>
+                    <p class="timeline__note">
+                        {% if complaint.assigned_department %}
+                        With {{ complaint.assigned_department }}.
+                        {% else %}
+                        An officer is assessing which department should handle this.
+                        {% endif %}
+                    </p>
+                </li>
+
+                <li class="{% if complaint.status == 'resolved' %}is-done{% endif %}">
+                    <p class="timeline__title">Resolved</p>
+                    <p class="timeline__note">
+                        {% if complaint.status == 'resolved' %}
+                        Closed{% if complaint.admin_note %} &mdash; see the officer note below{% endif %}.
+                        {% else %}
+                        Pending. You will see the outcome here.
+                        {% endif %}
+                    </p>
+                </li>
+            </ol>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <h3>Details</h3>
+            </div>
+
+            <dl class="rows">
+                <div>
+                    <dt>Category</dt>
+                    <dd>{{ complaint.get_category_display }}</dd>
+                </div>
+                <div>
+                    <dt>Location</dt>
+                    <dd>{{ complaint.location }}</dd>
+                </div>
+                <div>
+                    <dt>Tracking ID</dt>
+                    <dd class="mono">{{ complaint.tracking_id }}</dd>
+                </div>
+                <div>
+                    <dt>Submitted</dt>
+                    <dd>{{ complaint.created_at|date:"d M Y, H:i" }}</dd>
+                </div>
+                {% if complaint.assigned_department %}
+                <div>
+                    <dt>Department</dt>
+                    <dd>{{ complaint.assigned_department }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        {% if complaint.admin_note %}
+        <div class="callout callout--success" style="margin-top: var(--space-5);">
+            <p class="callout-title">Note from the reviewing officer</p>
+            <p style="margin:0;">{{ complaint.admin_note }}</p>
+        </div>
+        {% endif %}
+
+        {% if complaint.ai_summary %}
+        <div class="callout" style="margin-top: var(--space-5);">
+            <p class="callout-title">AI summary</p>
+            <p style="margin:0;">{{ complaint.ai_summary }}</p>
+            <p class="help" style="margin-top: var(--space-2);">
+                Generated automatically for the reviewing officer. It is not an
+                official decision.
+            </p>
+        </div>
+        {% endif %}
+
+        {% if complaint.is_possible_duplicate and complaint.duplicate_of %}
+        <div class="callout" style="margin-top: var(--space-4);">
+            <p class="callout-title">A similar complaint exists</p>
+            <p style="margin:0;">
+                This looks similar to an earlier complaint
+                (<em>{{ complaint.duplicate_of.title }}</em>). An officer will
+                decide whether they should be handled together.
+            </p>
+        </div>
+        {% endif %}
+
+        <div class="btn-row" style="margin-top: var(--space-6);">
+            <a class="btn btn-secondary"
+                href="{% url 'track_complaint' %}?tracking_id={{ complaint.tracking_id }}">
+                Reload status
+            </a>
+            <a class="btn btn-secondary" href="{% url 'submit_complaint' %}">File a new complaint</a>
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

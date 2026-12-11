@@ -1,0 +1,235 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Register a complaint | Aawaz Adhikar{% endblock %}
+
+{% block meta_description %}File a citizen grievance with Aawaz Adhikar and get a tracking ID to follow its progress.{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page">
+
+    <p class="eyebrow">Complaint registration</p>
+    <h1>Register your complaint</h1>
+    <p class="lede">
+        Tell us what happened and where. You will get a tracking ID as soon as
+        the complaint is stored &mdash; keep it, it is the only way to follow
+        this complaint later.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    {% if not user.is_authenticated %}
+    <div class="callout" style="margin-bottom: var(--space-6);">
+        <p class="callout-title">Filing without an account</p>
+        <p style="margin:0;">
+            You can file anonymously, but you will only be able to follow the
+            complaint with the tracking ID. <a href="{% url 'citizen_login' %}">Log in</a>
+            or <a href="{% url 'citizen_register' %}">create an account</a> to
+            keep a history of everything you report.
+        </p>
+    </div>
+    {% endif %}
+
+    <form method="post" id="complaintForm" class="card" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+
+            <div class="form-grid form-grid--two">
+                <div class="field">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" maxlength="100" minlength="3"
+                        placeholder="Enter your full name" value="{{ form_data.name }}"
+                        autocomplete="name" required aria-describedby="name-help">
+                    <p class="help" id="name-help">As you want it to appear on the record.</p>
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" maxlength="254"
+                        placeholder="you@example.com" value="{{ form_data.email }}"
+                        autocomplete="email" required aria-describedby="email-help">
+                    <p class="help" id="email-help">Used only to contact you about this complaint.</p>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="category">Complaint category</label>
+                <select id="category" name="category" required aria-describedby="category-help">
+                    <option value="">Select a category</option>
+                    {% for value, label in category_choices %}
+                    <option value="{{ value }}" {% if form_data.category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <p class="help" id="category-help">
+                    Choose the closest area. An officer can re-categorise it
+                    during review.
+                </p>
+            </div>
+
+            <div class="field">
+                <label for="title">Complaint title</label>
+                <input type="text" id="title" name="title" maxlength="200" minlength="5"
+                    placeholder="Summarise the problem in one line" value="{{ form_data.title }}"
+                    required aria-describedby="title-help">
+                <p class="help" id="title-help">
+                    <span id="titleCount">0</span>/200 characters.
+                </p>
+            </div>
+
+            <div class="field">
+                <label for="description">What happened?</label>
+                <textarea id="description" name="description" rows="7" maxlength="5000" minlength="20"
+                    placeholder="Describe the complaint: what happened, when, who was involved, and what you have already tried."
+                    required aria-describedby="description-help">{{ form_data.description }}</textarea>
+                <p class="help" id="description-help">
+                    <span id="descriptionCount">0</span>/5000 characters. Minimum 20.
+                    Include dates and names if you have them.
+                </p>
+
+                <div class="btn-row" style="margin-top: var(--space-3);">
+                    <button type="button" id="voiceBtn" class="btn btn-secondary btn-sm"
+                        aria-pressed="false">
+                        Dictate instead of typing
+                    </button>
+                    <span id="voiceStatus" class="small muted" role="status" aria-live="polite"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" maxlength="200" minlength="3"
+                    placeholder="Area, ward, landmark, district" value="{{ form_data.location }}"
+                    required aria-describedby="location-help">
+                <p class="help" id="location-help">
+                    Where did this happen? A landmark helps an officer find the right office.
+                </p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" id="submitBtn" class="btn btn-primary">
+                    Submit complaint
+                </button>
+                <a class="btn btn-secondary" href="{% url 'home' %}">Cancel</a>
+                <span class="small muted" id="submitNote">
+                    Your complaint is analysed automatically, so submitting can
+                    take a few seconds. Keep this page open.
+                </span>
+            </div>
+
+        </div>
+    </form>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('complaintForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitNote = document.getElementById('submitNote');
+
+        // Character counters -- they make the server-side limits visible
+        // before the citizen hits them.
+        function bindCounter(fieldId, counterId) {
+            const field = document.getElementById(fieldId);
+            const counter = document.getElementById(counterId);
+            if (!field || !counter) return;
+
+            const update = function () {
+                counter.textContent = field.value.length;
+            };
+
+            field.addEventListener('input', update);
+            update();
+        }
+
+        bindCounter('title', 'titleCount');
+        bindCounter('description', 'descriptionCount');
+
+        // Dictation. The browser API is optional, so every path has a
+        // readable fallback.
+        const voiceBtn = document.getElementById('voiceBtn');
+        const description = document.getElementById('description');
+        const voiceStatus = document.getElementById('voiceStatus');
+
+        const SpeechRecognition =
+            window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            voiceBtn.disabled = true;
+            voiceStatus.textContent = 'Dictation is not supported in this browser.';
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'hi-IN';
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            let listening = false;
+
+            function setListening(value) {
+                listening = value;
+                voiceBtn.setAttribute('aria-pressed', String(value));
+                voiceBtn.textContent = value
+                    ? 'Stop dictation'
+                    : 'Dictate instead of typing';
+            }
+
+            voiceBtn.addEventListener('click', function () {
+                if (listening) {
+                    recognition.stop();
+                    return;
+                }
+
+                // Starting twice throws InvalidStateError.
+                try {
+                    recognition.start();
+                } catch (error) {
+                    voiceStatus.textContent = 'Microphone is already starting.';
+                }
+            });
+
+            recognition.onstart = function () {
+                setListening(true);
+                voiceStatus.textContent = 'Listening. Speak now.';
+            };
+
+            recognition.onresult = function (event) {
+                let transcript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript + ' ';
+                }
+
+                description.value = (description.value + ' ' + transcript).trim();
+                description.dispatchEvent(new Event('input'));
+            };
+
+            recognition.onend = function () {
+                setListening(false);
+                voiceStatus.textContent = 'Dictation stopped. You can edit the text.';
+            };
+
+            recognition.onerror = function (event) {
+                setListening(false);
+                voiceStatus.textContent = 'Microphone error: ' + event.error;
+            };
+        }
+
+        form.addEventListener('submit', function (event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                // Let the browser show its own validation messages.
+                form.reportValidity();
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analysing your complaint...';
+            submitNote.textContent = 'Please keep this page open while the complaint is stored.';
+        });
+    })();
+</script>
+{% endblock %}

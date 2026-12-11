@@ -1,0 +1,134 @@
+{% extends 'core/base.html' %}
+
+{% block title %}My complaints | Aawaz Adhikar{% endblock %}
+
+{% block content %}
+
+<div class="container page">
+
+    <p class="eyebrow">Your record</p>
+    <h1>My complaints</h1>
+    <p class="lede">
+        Everything you have filed from this account, newest first.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    <div class="stat-grid" style="margin-bottom: var(--space-6);">
+        <div class="stat stat--accent">
+            <p class="stat__label">Total filed</p>
+            <p class="stat__value">{{ counts.total }}</p>
+        </div>
+        <div class="stat stat--warning">
+            <p class="stat__label">Pending</p>
+            <p class="stat__value">{{ counts.pending }}</p>
+        </div>
+        <div class="stat stat--info">
+            <p class="stat__label">In review</p>
+            <p class="stat__value">{{ counts.in_review }}</p>
+        </div>
+        <div class="stat stat--success">
+            <p class="stat__label">Resolved</p>
+            <p class="stat__value">{{ counts.resolved }}</p>
+        </div>
+        <div class="stat stat--danger">
+            <p class="stat__label">Not accepted</p>
+            <p class="stat__value">{{ counts.rejected }}</p>
+        </div>
+    </div>
+
+    <div class="section-head">
+        <h2>History</h2>
+
+        <nav class="btn-row" aria-label="Filter by status">
+            <a class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-secondary{% endif %}"
+                href="{% url 'my_complaints' %}">All</a>
+
+            {% for value, label in status_choices %}
+            <a class="btn btn-sm {% if selected_status == value %}btn-primary{% else %}btn-secondary{% endif %}"
+                href="{% url 'my_complaints' %}?status={{ value }}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% if page_obj.object_list %}
+
+    <div class="grid" style="gap: var(--space-4);">
+
+        {% for complaint in page_obj %}
+        <article class="card card-flat">
+            <div class="card-head">
+                <h3 style="margin:0;">{{ complaint.title }}</h3>
+                <span class="badge badge-{{ complaint.status }}">
+                    {{ complaint.get_status_display }}
+                </span>
+            </div>
+
+            <p class="small muted" style="margin-bottom: var(--space-3);">
+                {{ complaint.get_category_display }} &middot;
+                {{ complaint.location }} &middot;
+                filed {{ complaint.created_at|date:"d M Y" }}
+                {% if complaint.assigned_department %}
+                &middot; with {{ complaint.assigned_department }}
+                {% endif %}
+            </p>
+
+            <p class="small" style="margin-bottom: var(--space-3);">
+                {{ complaint.description|truncatewords:30 }}
+            </p>
+
+            {% if complaint.admin_note %}
+            <div class="callout" style="margin-bottom: var(--space-3);">
+                <p class="callout-title">Officer note</p>
+                <p style="margin:0;">{{ complaint.admin_note }}</p>
+            </div>
+            {% endif %}
+
+            <div class="btn-row">
+                <a class="btn btn-secondary btn-sm"
+                    href="{% url 'track_complaint' %}?tracking_id={{ complaint.tracking_id }}">
+                    Track this complaint
+                </a>
+                <span class="small muted mono" style="align-self:center;">
+                    {{ complaint.tracking_id }}
+                </span>
+            </div>
+        </article>
+        {% endfor %}
+
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}">Previous</a>
+        {% endif %}
+
+        <span class="is-current">{{ page_obj.number }}</span>
+        <span class="muted">of {{ page_obj.paginator.num_pages }}</span>
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}">Next</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+
+    <div class="empty">
+        <h3>No complaints here yet</h3>
+        <p>
+            {% if selected_status %}
+            Nothing with this status. Try another filter.
+            {% else %}
+            When you file a complaint it will be listed here with its live status.
+            {% endif %}
+        </p>
+        <a class="btn btn-primary" href="{% url 'submit_complaint' %}">Register a complaint</a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

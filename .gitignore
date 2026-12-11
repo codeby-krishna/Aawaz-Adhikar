@@ -1,0 +1,23 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+venv/
+venv_old/
+.venv/
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Temporary debugging files
+_inspect.py
+_norm.py
+_normalize_all.py
+_probe.py
+_testbase.txt
+test_out.txt
+*.backup

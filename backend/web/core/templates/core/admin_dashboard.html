@@ -1,0 +1,319 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard Overview | Aawaz Adhikar{% endblock %}
+
+{% block content %}
+
+<div class="container page">
+
+    <p class="eyebrow">Officer console</p>
+    <h1>Dashboard Overview</h1>
+    <p class="lede">
+        Every complaint on the platform, highest keyword priority first.
+        Status changes and department assignments are recorded immediately.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    {# ---- headline numbers ---- #}
+    <div class="stat-grid">
+        <div class="stat stat--accent">
+            <p class="stat__label">Total complaints</p>
+            <p class="stat__value">{{ total_complaints }}</p>
+            <p class="stat__note">{{ extra_stats.today }} filed today</p>
+        </div>
+
+        <div class="stat stat--warning">
+            <p class="stat__label">Pending</p>
+            <p class="stat__value">{{ pending_complaints }}</p>
+            <p class="stat__note">{{ extra_stats.stale }} older than 7 days</p>
+        </div>
+
+        <div class="stat stat--info">
+            <p class="stat__label">In review</p>
+            <p class="stat__value">{{ review_complaints }}</p>
+            <p class="stat__note">{{ extra_stats.unassigned }} open without a department</p>
+        </div>
+
+        <div class="stat stat--success">
+            <p class="stat__label">Resolved</p>
+            <p class="stat__value">{{ resolved_complaints }}</p>
+        </div>
+
+        <div class="stat stat--danger">
+            <p class="stat__label">High priority</p>
+            <p class="stat__value">{{ high_priority_complaints }}</p>
+            <p class="stat__note">Flagged by urgency keywords</p>
+        </div>
+
+        <div class="stat">
+            <p class="stat__label">Possible duplicates</p>
+            <p class="stat__value">{{ extra_stats.duplicates }}</p>
+            <p class="stat__note">{{ rejected_complaints }} rejected in total</p>
+        </div>
+    </div>
+
+    {# ---- category breakdown ---- #}
+    <section class="section">
+        <div class="section-head">
+            <h2>Category breakdown</h2>
+            <span class="small muted">{{ extra_stats.last_week }} complaints in the last 7 days</span>
+        </div>
+
+        <div class="card card-flat">
+            <div class="meter">
+                {% for item in category_stats %}
+                <div class="meter-row">
+                    <span>{{ item.name }}</span>
+                    <span class="meter-bar" role="img"
+                        aria-label="{{ item.total }} of {{ total_complaints }} complaints">
+                        <span class="meter-fill"
+                            style="width: {% if total_complaints %}{% widthratio item.total total_complaints 100 %}{% else %}0{% endif %}%;"></span>
+                    </span>
+                    <span class="meter-value">{{ item.total }}</span>
+                </div>
+                {% empty %}
+                <p class="muted" style="margin:0;">No categories configured.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    {# ---- complaint table ---- #}
+    <section class="section" id="complaints">
+
+        <div class="section-head">
+            <h2>All complaints</h2>
+            <div class="btn-row">
+                <a class="btn btn-secondary btn-sm"
+                    href="{% url 'export_complaints_csv' %}?{{ request.GET.urlencode }}">
+                    Export CSV
+                </a>
+                <a class="btn btn-secondary btn-sm" href="{% url 'admin_dashboard' %}">Reset filters</a>
+            </div>
+        </div>
+
+        <form method="get" class="card card-flat" style="margin-bottom: var(--space-4);">
+            <div class="form-grid form-grid--two">
+
+                <div class="field">
+                    <label for="q">Search</label>
+                    <input type="search" id="q" name="q" value="{{ search }}"
+                        placeholder="Title, name, email, location or exact tracking ID">
+                </div>
+
+                <div class="field">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="">All statuses</option>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">All categories</option>
+                        {% for value, label in category_choices %}
+                        <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="priority">Keyword priority</label>
+                    <select id="priority" name="priority">
+                        <option value="">All priorities</option>
+                        <option value="High" {% if selected_priority == 'High' %}selected{% endif %}>High</option>
+                        <option value="Medium" {% if selected_priority == 'Medium' %}selected{% endif %}>Medium</option>
+                        <option value="Normal" {% if selected_priority == 'Normal' %}selected{% endif %}>Normal</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply filters</button>
+                <span class="small muted">
+                    Showing {{ filtered_count }} of {{ total_complaints }} complaints.
+                </span>
+            </div>
+        </form>
+
+        {% if all_complaints %}
+
+        <div class="table-wrap">
+            <table class="data">
+                <caption class="visually-hidden">
+                    Citizen complaints with inline status and department controls
+                </caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Tracking ID</th>
+                        <th scope="col">Complaint</th>
+                        <th scope="col">Citizen</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Priority</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">AI assessment</th>
+                        <th scope="col">Duplicate</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for complaint in all_complaints %}
+                    <tr>
+                        <td class="cell-wrap">
+                            <span class="mono small">{{ complaint.tracking_id }}</span>
+                            <br>
+                            <span class="small muted">{{ complaint.created_at|date:"d M Y" }}</span>
+                        </td>
+
+                        <td>
+                            <details>
+                                <summary>{{ complaint.title }}</summary>
+                                <div class="detail-body">
+                                    <p><strong>Description:</strong> {{ complaint.description }}</p>
+                                    <p><strong>Email:</strong> {{ complaint.email }}</p>
+                                    <p><strong>Location:</strong> {{ complaint.location }}</p>
+                                    <p><strong>Last updated:</strong> {{ complaint.updated_at|date:"d M Y, H:i" }}</p>
+                                </div>
+                            </details>
+                        </td>
+
+                        <td class="cell-wrap">{{ complaint.name }}</td>
+
+                        <td>{{ complaint.get_category_display }}</td>
+
+                        <td>
+                            <span class="badge badge-{{ complaint.priority|lower }}">{{ complaint.priority }}</span>
+                            <div class="small muted" style="margin-top: var(--space-1);">
+                                AI: {{ complaint.get_ai_priority_display }}
+                            </div>
+                        </td>
+
+                        <td>
+                            <form method="post" class="inline-form"
+                                action="{% url 'update_complaint_status' complaint.id %}">
+                                {% csrf_token %}
+
+                                <label class="visually-hidden" for="status-{{ complaint.id }}">
+                                    Status for {{ complaint.tracking_id }}
+                                </label>
+                                <select id="status-{{ complaint.id }}" name="status" required>
+                                    {% for value, label in status_choices %}
+                                    <option value="{{ value }}" {% if complaint.status == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <label class="visually-hidden" for="note-{{ complaint.id }}">
+                                    Officer note for {{ complaint.tracking_id }}
+                                </label>
+                                <input type="text" id="note-{{ complaint.id }}" name="admin_note"
+                                    placeholder="Note for citizen (optional)" maxlength="2000">
+
+                                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                            </form>
+                        </td>
+
+                        <td>
+                            <form method="post" class="inline-form"
+                                action="{% url 'assign_department' complaint.id %}">
+                                {% csrf_token %}
+
+                                <label class="visually-hidden" for="dept-{{ complaint.id }}">
+                                    Department for {{ complaint.tracking_id }}
+                                </label>
+                                <input type="text" id="dept-{{ complaint.id }}" name="assigned_department"
+                                    value="{{ complaint.assigned_department }}"
+                                    placeholder="Assign a department" maxlength="150" required>
+
+                                <button type="submit" class="btn btn-secondary btn-sm">Assign</button>
+                            </form>
+
+                            {% if complaint.suggested_department %}
+                            <div class="small muted" style="margin-top: var(--space-2);">
+                                AI suggests: {{ complaint.suggested_department }}
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <td class="cell-wrap">
+                            <div class="small">
+                                {{ complaint.get_ai_sentiment_display }} &middot;
+                                {{ complaint.get_ai_emotion_display }}
+                            </div>
+                            {% if complaint.ai_summary %}
+                            <div class="small muted" style="margin-top: var(--space-2);">
+                                {{ complaint.ai_summary }}
+                            </div>
+                            {% else %}
+                            <div class="small muted" style="margin-top: var(--space-2);">
+                                No summary
+                            </div>
+                            {% endif %}
+                        </td>
+
+                        <td class="cell-wrap">
+                            {% if complaint.is_possible_duplicate %}
+                            <span class="badge badge-high">Possible duplicate</span>
+                            {% if complaint.duplicate_of %}
+                            <div class="small" style="margin-top: var(--space-2);">
+                                of <em>{{ complaint.duplicate_of.title }}</em>
+                            </div>
+                            <div class="small muted mono">{{ complaint.duplicate_of.tracking_id }}</div>
+                            {% endif %}
+                            {% if complaint.duplicate_reason %}
+                            <div class="small muted" style="margin-top: var(--space-2);">
+                                {{ complaint.duplicate_reason }}
+                            </div>
+                            {% endif %}
+                            {% else %}
+                            <span class="small muted">None detected</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if is_paginated %}
+        <nav class="pagination" aria-label="Complaint pages">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}">Previous</a>
+            {% endif %}
+
+            <span class="is-current">{{ page_obj.number }}</span>
+            <span class="muted">of {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&amp;{{ querystring }}{% endif %}">Next</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+
+        {% else %}
+
+        <div class="empty">
+            <h3>No complaints match these filters</h3>
+            <p>Clear the filters to see the full list.</p>
+            <a class="btn btn-secondary" href="{% url 'admin_dashboard' %}">Reset filters</a>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <div class="btn-row" style="margin-top: var(--space-8);">
+        <a class="btn btn-secondary" href="/admin/">Open Django admin</a>
+        <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+    </div>
+
+</div>
+
+{% endblock %}

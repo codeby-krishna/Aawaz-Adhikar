@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Create a citizen account | Aawaz Adhikar{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page" style="max-width: 34rem;">
+
+    <p class="eyebrow">Citizen account</p>
+    <h1>Create your account</h1>
+    <p class="lede">
+        An account keeps every complaint you file in one place, with its live
+        status and any officer notes.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    <form method="post" class="card" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+
+            <div class="field">
+                <label for="id_email">Email address</label>
+                <input type="email" name="email" id="id_email" value="{{ email }}"
+                    maxlength="254" autocomplete="email" required
+                    placeholder="you@example.com" aria-describedby="email-help">
+                <p class="help" id="email-help">
+                    Used to reach you about your complaints. Not shown publicly.
+                </p>
+            </div>
+
+            <div class="field">
+                <label for="{{ form.username.id_for_label }}">Username</label>
+                {{ form.username }}
+                {% for error in form.username.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+                {% if form.username.help_text %}
+                <div class="help">{{ form.username.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password1.id_for_label }}">Password</label>
+                {{ form.password1 }}
+                {% for error in form.password1.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+                {% if form.password1.help_text %}
+                <div class="help">{{ form.password1.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                {{ form.password2 }}
+                {% for error in form.password2.errors %}
+                <p class="field-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create account</button>
+            <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+        </div>
+    </form>
+
+    <p class="small muted" style="margin-top: var(--space-5);">
+        Already registered?
+        <a href="{% url 'citizen_login' %}">Log in instead</a>.
+        You can also file a complaint
+        <a href="{% url 'submit_complaint' %}">without an account</a>.
+    </p>
+
+</div>
+
+{% endblock %}

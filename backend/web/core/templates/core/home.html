@@ -1,0 +1,190 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Aawaz Adhikar | Register, track and resolve citizen complaints{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+    <div class="container hero__inner">
+
+        <div>
+            <p class="eyebrow">Citizen grievance redressal</p>
+
+            <h1>Put your complaint on the record.</h1>
+
+            <p class="lede">
+                File a grievance in minutes, get a tracking ID you can quote
+                anywhere, and follow every step until an officer closes it.
+                Available in Hindi and English.
+            </p>
+
+            <div class="btn-row" style="margin-top: var(--space-6);">
+                <a class="btn btn-primary" href="{% url 'submit_complaint' %}">
+                    Register a complaint
+                </a>
+                <a class="btn btn-secondary" href="{% url 'track_complaint' %}">
+                    Track a complaint
+                </a>
+                <a class="btn btn-danger" href="{% url 'emergency_contacts' %}">
+                    Emergency SOS
+                </a>
+            </div>
+
+            <p class="hero__quote">
+                Har aawaz ko adhikar, har adhikar ko samman.
+            </p>
+        </div>
+
+        <aside class="card card-flat" aria-label="Platform activity">
+            <p class="eyebrow">On the record</p>
+
+            <div class="stat-grid" style="grid-template-columns: 1fr;">
+                <div class="stat stat--accent">
+                    <p class="stat__label">Complaints registered</p>
+                    <p class="stat__value">{{ stats.total }}</p>
+                </div>
+
+                <div class="stat stat--info">
+                    <p class="stat__label">Currently in review</p>
+                    <p class="stat__value">{{ stats.in_review }}</p>
+                </div>
+
+                <div class="stat stat--success">
+                    <p class="stat__label">Marked resolved</p>
+                    <p class="stat__value">{{ stats.resolved }}</p>
+                </div>
+            </div>
+
+            <p class="help">
+                Figures update as officers move complaints through review.
+            </p>
+        </aside>
+
+    </div>
+</section>
+
+<div class="container">
+
+    {% include 'core/_messages.html' %}
+
+    <section class="section" id="services">
+        <div class="section-head">
+            <h2>Where to start</h2>
+            <p class="small muted" style="margin:0;">Pick the area that fits your grievance.</p>
+        </div>
+
+        <div class="grid grid-3">
+
+            <a class="tile" href="{% url 'submit_complaint' %}?category=women_safety">
+                <p class="tile__kicker">Safety</p>
+                <h3>Women safety</h3>
+                <p>Harassment, stalking, unsafe transport, workplace conduct.</p>
+            </a>
+
+            <a class="tile" href="{% url 'submit_complaint' %}?category=student_rights">
+                <p class="tile__kicker">Education</p>
+                <h3>Student rights</h3>
+                <p>Ragging, fee irregularities, hostel and examination issues.</p>
+            </a>
+
+            <a class="tile" href="{% url 'submit_complaint' %}?category=citizen_rights">
+                <p class="tile__kicker">Public services</p>
+                <h3>Citizen rights</h3>
+                <p>Ration cards, certificates, pensions, civic amenities.</p>
+            </a>
+
+            <a class="tile" href="{% url 'submit_complaint' %}?category=social_justice">
+                <p class="tile__kicker">Equity</p>
+                <h3>Social justice</h3>
+                <p>Caste or gender discrimination, exclusion from schemes.</p>
+            </a>
+
+            <a class="tile" href="{% url 'legal_assistant' %}">
+                <p class="tile__kicker">Guidance</p>
+                <h3>Legal assistant</h3>
+                <p>Ask a question about your rights and get plain-language information.</p>
+            </a>
+
+            <a class="tile" href="{% url 'emergency_contacts' %}">
+                <p class="tile__kicker">Urgent</p>
+                <h3>Emergency help</h3>
+                <p>Call 112, share your location, or keep trusted contacts ready.</p>
+            </a>
+
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-head">
+            <h2>What happens after you file</h2>
+        </div>
+
+        <div class="grid grid-3">
+            <div class="card card-flat">
+                <p class="eyebrow">Step 1</p>
+                <h3>You file</h3>
+                <p class="small muted" style="margin:0;">
+                    Fill the complaint form or dictate it. You receive a
+                    tracking ID the moment it is stored.
+                </p>
+            </div>
+
+            <div class="card card-flat">
+                <p class="eyebrow">Step 2</p>
+                <h3>It is assessed</h3>
+                <p class="small muted" style="margin:0;">
+                    An AI pass summarises the complaint, flags urgency and
+                    suggests a department. An officer makes the real decision.
+                </p>
+            </div>
+
+            <div class="card card-flat">
+                <p class="eyebrow">Step 3</p>
+                <h3>You can follow it</h3>
+                <p class="small muted" style="margin:0;">
+                    Open the tracking page with your ID to see the current
+                    status, the assigned department and officer notes.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="about">
+        <div class="section-head">
+            <h2>About this platform</h2>
+        </div>
+
+        <div class="grid grid-2">
+            <div>
+                <p>
+                    Aawaz Adhikar exists so that a grievance does not
+                    disappear into a corridor. Every complaint gets a
+                    permanent record, a status that changes only when a
+                    person changes it, and a trail the citizen can read.
+                </p>
+                <p style="margin-bottom:0;">
+                    This is an independent information and grievance
+                    platform. It is not a government office, and an AI
+                    recommendation is never an official decision.
+                </p>
+            </div>
+
+            <div class="callout">
+                <p class="callout-title">Need your own history?</p>
+                <p style="margin-bottom: var(--space-3);">
+                    Create a free citizen account and every complaint you
+                    file is listed under <strong>My complaints</strong>, with
+                    its live status.
+                </p>
+                {% if user.is_authenticated %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'my_complaints' %}">Open my complaints</a>
+                {% else %}
+                <a class="btn btn-secondary btn-sm" href="{% url 'citizen_register' %}">Create an account</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}

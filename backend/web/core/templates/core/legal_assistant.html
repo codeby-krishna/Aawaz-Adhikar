@@ -1,0 +1,203 @@
+{% extends 'core/base.html' %}
+
+{% block title %}AI legal assistant | Aawaz Adhikar{% endblock %}
+
+{% block meta_description %}Ask a question about your rights in Hindi or English and get plain-language legal information.{% endblock %}
+
+{% block content %}
+
+<div class="container page" style="max-width: 860px;">
+
+    <p class="eyebrow">AI legal assistant</p>
+    <h1>Ask about your rights</h1>
+    <p class="lede">
+        Women safety, student rights, child rights, labour rights and public
+        services. Ask in Hindi or English &mdash; you will get an explanation
+        in the language you used.
+    </p>
+
+    {% include 'core/_messages.html' %}
+
+    <form method="post" class="card" id="legalForm">
+        {% csrf_token %}
+
+        <div class="field">
+            <label for="question">Your question</label>
+            <textarea id="question" name="question" rows="5"
+                maxlength="{{ max_length }}"
+                placeholder="For example: My employer has not paid my salary for two months. What can I do?"
+                required aria-describedby="question-help">{{ question }}</textarea>
+            <p class="help" id="question-help">
+                Up to {{ max_length }} characters. Do not include documents or
+                details you would not want stored.
+            </p>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Get guidance</button>
+
+            <label class="visually-hidden" for="voiceLanguage">Dictation language</label>
+            <select id="voiceLanguage" style="width:auto;">
+                <option value="hi-IN">Hindi dictation</option>
+                <option value="en-IN">English dictation</option>
+            </select>
+
+            <button type="button" id="voiceQuestionBtn" class="btn btn-secondary btn-sm"
+                aria-pressed="false">
+                Dictate
+            </button>
+
+            <span id="voiceQuestionStatus" class="small muted" role="status" aria-live="polite"></span>
+        </div>
+    </form>
+
+    {% if answer %}
+    <section class="card" style="margin-top: var(--space-6);" aria-labelledby="answer-heading">
+        <div class="card-head">
+            <h2 id="answer-heading">Guidance</h2>
+            <span class="badge badge-neutral">AI generated</span>
+        </div>
+
+        <div class="prose" id="answer-content"></div>
+
+        {{ answer|json_script:"answer-data" }}
+    </section>
+    {% endif %}
+
+    {% if not answer %}
+    <section class="section">
+        <div class="section-head">
+            <h2>Questions people ask</h2>
+        </div>
+
+        <div class="grid grid-2">
+            <div class="card card-flat">
+                <h3>Salary not paid</h3>
+                <p class="small muted" style="margin:0;">
+                    "My employer has not paid my salary for two months. What
+                    are my options?"
+                </p>
+            </div>
+            <div class="card card-flat">
+                <h3>Ragging at college</h3>
+                <p class="small muted" style="margin:0;">
+                    "Seniors are ragging first year students in my hostel. Who
+                    do I report it to?"
+                </p>
+            </div>
+            <div class="card card-flat">
+                <h3>Police complaint refused</h3>
+                <p class="small muted" style="margin:0;">
+                    "The police station refused to register my FIR. What can I
+                    do next?"
+                </p>
+            </div>
+            <div class="card card-flat">
+                <h3>Ration card problem</h3>
+                <p class="small muted" style="margin:0;">
+                    "My ration card application has been pending for six
+                    months. Where do I escalate?"
+                </p>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <div class="callout callout--danger" style="margin-top: var(--space-6);">
+        <p class="callout-title">Important</p>
+        <p style="margin:0;">
+            This is general legal information, not legal advice, and the
+            assistant is not a lawyer. It can be wrong. For an emergency, call
+            <a href="tel:112">112</a>. For a grievance you want on record, use
+            <a href="{% url 'submit_complaint' %}">complaint registration</a>.
+        </p>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if answer %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+
+<script>
+    (function () {
+        const rawAnswer = JSON.parse(
+            document.getElementById('answer-data').textContent
+        );
+
+        const answerBox = document.getElementById('answer-content');
+
+        // The model sometimes escapes Markdown symbols.
+        const cleanMarkdown = rawAnswer.replace(/\\([*#_`])/g, '$1');
+
+        if (window.marked && window.DOMPurify) {
+            const html = marked.parse(cleanMarkdown);
+
+            answerBox.innerHTML = DOMPurify.sanitize(html, {
+                USE_PROFILES: { html: true }
+            });
+
+            answerBox.querySelectorAll('a').forEach(function (link) {
+                link.setAttribute('target', '_blank');
+                link.setAttribute('rel', 'noopener noreferrer');
+            });
+        } else {
+            // Safe fallback when the formatting libraries do not load.
+            answerBox.textContent = rawAnswer;
+        }
+    })();
+</script>
+{% endif %}
+
+<script>
+    (function () {
+        const voiceQuestionBtn = document.getElementById('voiceQuestionBtn');
+        const questionBox = document.getElementById('question');
+        const voiceLanguage = document.getElementById('voiceLanguage');
+        const voiceQuestionStatus = document.getElementById('voiceQuestionStatus');
+
+        const SpeechRecognition =
+            window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            voiceQuestionBtn.disabled = true;
+            voiceQuestionStatus.textContent = 'Dictation is not supported in this browser.';
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        voiceQuestionBtn.addEventListener('click', function () {
+            recognition.lang = voiceLanguage.value;
+
+            try {
+                recognition.start();
+                voiceQuestionStatus.textContent = 'Listening. Speak now.';
+            } catch (error) {
+                voiceQuestionStatus.textContent = 'Microphone is already active. Please wait.';
+            }
+        });
+
+        recognition.onresult = function (event) {
+            const transcript = event.results[0][0].transcript;
+            questionBox.value += (questionBox.value ? ' ' : '') + transcript;
+            voiceQuestionStatus.textContent = 'Captured. You can edit your question.';
+        };
+
+        recognition.onerror = function (event) {
+            voiceQuestionStatus.textContent = 'Microphone error: ' + event.error;
+        };
+
+        recognition.onend = function () {
+            if (voiceQuestionStatus.textContent === 'Listening. Speak now.') {
+                voiceQuestionStatus.textContent = 'Listening stopped.';
+            }
+        };
+    })();
+</script>
+{% endblock %}

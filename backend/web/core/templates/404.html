@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found | Aawaz Adhikar</title>
+    <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+</head>
+
+<body>
+
+    <main id="main-content">
+        <div class="container container-narrow page">
+
+            <p class="eyebrow">404</p>
+            <h1>That page is not here</h1>
+
+            <p class="lede">
+                The link may be out of date. Everything on Aawaz Adhikar is
+                reachable from the pages below.
+            </p>
+
+            <div class="btn-row" style="margin-top: var(--space-6);">
+                <a class="btn btn-primary" href="/">Home</a>
+                <a class="btn btn-secondary" href="/complaint/">Register a complaint</a>
+                <a class="btn btn-secondary" href="/track-complaint/">Track a complaint</a>
+                <a class="btn btn-secondary" href="/legal-assistant/">Legal assistant</a>
+            </div>
+
+        </div>
+    </main>
+
+</body>
+
+</html>

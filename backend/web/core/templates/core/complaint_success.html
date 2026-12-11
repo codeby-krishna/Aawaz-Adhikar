@@ -1,0 +1,130 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Complaint registered | Aawaz Adhikar{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page">
+
+    <div class="card">
+
+        <p class="eyebrow">Complaint registered</p>
+        <h1>It is on the record.</h1>
+
+        <p class="lede" style="margin-bottom: var(--space-6);">
+            Your complaint has been stored. Save the tracking ID below &mdash;
+            it is how you, or any officer you speak to, can find this complaint.
+        </p>
+
+        <div class="callout" style="border-left-color: var(--success);">
+            <p class="callout-title">Your tracking ID</p>
+            <p class="mono" id="trackingId" style="font-size: var(--text-lg); margin-bottom: var(--space-3);">
+                {{ complaint.tracking_id }}
+            </p>
+
+            <div class="btn-row">
+                <button type="button" class="btn btn-secondary btn-sm" id="copyBtn"
+                    data-tracking="{{ complaint.tracking_id }}">
+                    Copy ID
+                </button>
+
+                <a class="btn btn-primary btn-sm"
+                    href="{% url 'track_complaint' %}?tracking_id={{ complaint.tracking_id }}">
+                    Track this complaint
+                </a>
+            </div>
+
+            <p class="help" id="copyStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="section">
+            <div class="section-head">
+                <h2>What was recorded</h2>
+            </div>
+
+            <dl class="rows">
+                <div>
+                    <dt>Title</dt>
+                    <dd>{{ complaint.title }}</dd>
+                </div>
+                <div>
+                    <dt>Category</dt>
+                    <dd>{{ complaint.get_category_display }}</dd>
+                </div>
+                <div>
+                    <dt>Location</dt>
+                    <dd>{{ complaint.location }}</dd>
+                </div>
+                <div>
+                    <dt>Status</dt>
+                    <dd>
+                        <span class="badge badge-{{ complaint.status }}">
+                            {{ complaint.get_status_display }}
+                        </span>
+                    </dd>
+                </div>
+                {% if complaint.suggested_department %}
+                <div>
+                    <dt>Suggested department</dt>
+                    <dd>{{ complaint.suggested_department }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        {% if complaint.ai_summary %}
+        <div class="callout" style="margin-top: var(--space-5);">
+            <p class="callout-title">AI summary for the reviewing officer</p>
+            <p style="margin:0;">{{ complaint.ai_summary }}</p>
+        </div>
+        {% endif %}
+
+        <div class="callout" style="margin-top: var(--space-5);">
+            <p class="callout-title">What happens next</p>
+            <p style="margin:0;">
+                An officer opens the complaint, assigns it to a department and
+                moves it through review. Check the tracking page whenever you
+                want the current state. If your situation is an emergency,
+                call <a href="tel:112">112</a> now rather than waiting for this
+                complaint to be reviewed.
+            </p>
+        </div>
+
+        <div class="btn-row" style="margin-top: var(--space-6);">
+            <a class="btn btn-secondary" href="{% url 'home' %}">Back to home</a>
+            <a class="btn btn-secondary" href="{% url 'submit_complaint' %}">File another complaint</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const copyBtn = document.getElementById('copyBtn');
+        const copyStatus = document.getElementById('copyStatus');
+
+        if (!copyBtn) return;
+
+        copyBtn.addEventListener('click', function () {
+            const value = copyBtn.getAttribute('data-tracking');
+
+            if (!navigator.clipboard) {
+                copyStatus.textContent = 'Copy is not available. Please select the ID and copy it manually.';
+                return;
+            }
+
+            navigator.clipboard.writeText(value)
+                .then(function () {
+                    copyStatus.textContent = 'Tracking ID copied.';
+                })
+                .catch(function () {
+                    copyStatus.textContent = 'Copy failed. Please select the ID and copy it manually.';
+                });
+        });
+    })();
+</script>
+{% endblock %}

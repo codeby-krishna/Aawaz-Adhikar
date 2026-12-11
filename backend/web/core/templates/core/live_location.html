@@ -1,0 +1,86 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Shared live location | Aawaz Adhikar{% endblock %}
+
+{% block meta_description %}A live location shared through Aawaz Adhikar.{% endblock %}
+
+{% block extra_head %}
+{% if location %}
+<meta http-equiv="refresh" content="5">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="container container-narrow page" style="max-width: 34rem;">
+
+    {% if inactive %}
+
+    <p class="eyebrow">Shared location</p>
+    <h1>This session has ended</h1>
+
+    <div class="callout callout--danger">
+        <p style="margin:0;">
+            Location sharing was stopped by the person who started it, so no
+            location is available here any more. If you are worried about
+            someone's safety, call <a href="tel:112">112</a>.
+        </p>
+    </div>
+
+    {% else %}
+
+    <p class="eyebrow">Shared location</p>
+    <h1>Live location</h1>
+
+    <div class="card">
+        <div class="card-head">
+            <h2 style="margin:0;">Sharing is active</h2>
+            <span class="badge badge-resolved">Live</span>
+        </div>
+
+        {% if location.latitude != 0 or location.longitude != 0 %}
+
+        <dl class="rows">
+            <div>
+                <dt>Latitude</dt>
+                <dd class="mono">{{ location.latitude }}</dd>
+            </div>
+            <div>
+                <dt>Longitude</dt>
+                <dd class="mono">{{ location.longitude }}</dd>
+            </div>
+            <div>
+                <dt>Last update</dt>
+                <dd>{{ location.updated_at|date:"d M Y, H:i:s" }}</dd>
+            </div>
+        </dl>
+
+        <div class="btn-row" style="margin-top: var(--space-5);">
+            <a class="btn btn-primary"
+                href="https://www.google.com/maps?q={{ location.latitude }},{{ location.longitude }}"
+                target="_blank" rel="noopener noreferrer">
+                Open in Google Maps
+            </a>
+            <a class="btn btn-secondary" href="tel:112">Call 112</a>
+        </div>
+
+        {% else %}
+
+        <p class="muted" style="margin:0;">
+            Waiting for the first location update. This page refreshes every
+            few seconds.
+        </p>
+
+        {% endif %}
+    </div>
+
+    <p class="help" style="margin-top: var(--space-4);">
+        This page reloads every 5 seconds to show the latest position. Only
+        open this link if it was sent to you by the person sharing it.
+    </p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

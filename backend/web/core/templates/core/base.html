@@ -1,0 +1,117 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Aawaz Adhikar | Citizen Rights Platform{% endblock %}</title>
+    <meta name="description"
+        content="{% block meta_description %}Aawaz Adhikar is a citizen rights and grievance platform: register a complaint, track its progress, and get AI-assisted legal information in Hindi or English.{% endblock %}">
+    <link rel="stylesheet" href="{% static 'core/css/app.css' %}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%239c3b1b'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+
+    <a class="visually-hidden" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand__mark" aria-hidden="true"></span>
+                Aawaz Adhikar
+                <span class="brand__sub">Citizen Rights</span>
+            </a>
+
+            <nav class="site-nav" aria-label="Primary">
+
+                <a href="{% url 'home' %}"
+                    {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
+                    Home
+                </a>
+
+                <a href="{% url 'submit_complaint' %}"
+                    {% if request.resolver_match.url_name == 'submit_complaint' %}aria-current="page"{% endif %}>
+                    Register a complaint
+                </a>
+
+                <a href="{% url 'track_complaint' %}"
+                    {% if request.resolver_match.url_name == 'track_complaint' %}aria-current="page"{% endif %}>
+                    Track
+                </a>
+
+                {% if user.is_authenticated %}
+                <a href="{% url 'my_complaints' %}"
+                    {% if request.resolver_match.url_name == 'my_complaints' %}aria-current="page"{% endif %}>
+                    My complaints
+                </a>
+                {% endif %}
+
+                <a href="{% url 'legal_assistant' %}"
+                    {% if request.resolver_match.url_name == 'legal_assistant' %}aria-current="page"{% endif %}>
+                    Legal assistant
+                </a>
+
+                {% if user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}"
+                    {% if request.resolver_match.url_name == 'admin_dashboard' %}aria-current="page"{% endif %}>
+                    Dashboard
+                </a>
+                {% endif %}
+
+                <a class="nav-sos" href="{% url 'emergency_contacts' %}"
+                    {% if request.resolver_match.url_name == 'emergency_contacts' %}aria-current="page"{% endif %}>
+                    Emergency SOS
+                </a>
+
+                {% if user.is_authenticated %}
+
+                <span class="nav-user">{{ user.get_full_name|default:user.username }}</span>
+
+                <form class="nav-form" method="post" action="{% url 'citizen_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Log out</button>
+                </form>
+
+                {% else %}
+
+                <a href="{% url 'citizen_login' %}"
+                    {% if request.resolver_match.url_name == 'citizen_login' %}aria-current="page"{% endif %}>
+                    Log in
+                </a>
+
+                <a href="{% url 'citizen_register' %}"
+                    {% if request.resolver_match.url_name == 'citizen_register' %}aria-current="page"{% endif %}>
+                    Create account
+                </a>
+
+                {% endif %}
+
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <p>
+                Aawaz Adhikar &mdash; <em>Har aawaz ko adhikar.</em>
+                &copy; {% now "Y" %}
+            </p>
+            <p class="small">
+                General information only, not legal advice.
+                In an emergency call <a href="tel:112">112</a>.
+            </p>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+
+</html>
